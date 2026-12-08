@@ -1,0 +1,17 @@
+{
+  "dice": 1000,
+  "faces": {
+    "1": 171,
+    "2": 189,
+    "3": 161,
+    "4": 156,
+    "5": 165,
+    "6": 158
+  },
+  "expectedPerFace": 166.66666666666666,
+  "chiSquare": 4.448,
+  "criticalValue5df_alpha05": 11.07,
+  "uniformAtAlpha05": true,
+  "method": "floor(randEuint16 * 6 / 2^16); theoretical max bias per face = 1/65536",
+  "network": "hardhat FHEVM mock"
+}
