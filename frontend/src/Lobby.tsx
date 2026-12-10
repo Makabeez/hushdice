@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createTable, explain, sendTx, type Wallet } from "./chain";
+import { Phase, createTable, explain, reader, sendTx, toSeats, toTable, type Wallet } from "./chain";
 import { Cup } from "./Pieces";
 
 const RECENT_KEY = "hushdice:recent";
@@ -12,6 +12,22 @@ export function rememberTable(id: bigint) {
   } catch {
     /* storage unavailable */
   }
+}
+
+/** Tables this address sits at, newest first, read from the chain (browser storage is per-domain and can be empty). */
+async function seatedTables(address: string, scan = 40): Promise<string[]> {
+  const me = address.toLowerCase();
+  const count = Number(await reader.tableCount());
+  const ids = Array.from({ length: Math.min(scan, count) }, (_, k) => count - k);
+  const seats = await Promise.all(
+    ids.map((i) =>
+      reader
+        .getSeats(i)
+        .then(toSeats)
+        .catch(() => []),
+    ),
+  );
+  return ids.filter((_, k) => seats[k].some((s) => !s.bot && s.player.toLowerCase() === me)).map(String);
 }
 
 function recentTables(): string[] {
@@ -29,7 +45,20 @@ export function Lobby({ wallet, onOpen }: { wallet: Wallet; onOpen: (id: bigint)
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
 
-  useEffect(() => setRecent(recentTables()), []);
+  useEffect(() => {
+    setRecent(recentTables());
+    let live = true;
+    seatedTables(wallet.address)
+      .then((onChain) => {
+        if (!live) return;
+        const merged = [...new Set([...onChain, ...recentTables()])].sort((a, b) => Number(b) - Number(a));
+        setRecent(merged.slice(0, 8));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [wallet.address]);
 
   async function create(botCount: number, startNow: boolean, label: string) {
     setBusy(label);
@@ -47,12 +76,21 @@ export function Lobby({ wallet, onOpen }: { wallet: Wallet; onOpen: (id: bigint)
 
   async function join() {
     if (!/^\d+$/.test(joinId)) return setError("Enter a table number.");
+    const id = BigInt(joinId);
     setBusy("join");
     setError(null);
     try {
-      await sendTx(wallet, "join", [BigInt(joinId)]);
-      rememberTable(BigInt(joinId));
-      onOpen(BigInt(joinId));
+      const [table, seats] = await Promise.all([reader.getTable(id).then(toTable), reader.getSeats(id).then(toSeats)]);
+      if (table.phase === Phase.None) return setError(`There's no table #${id} yet.`);
+      const seated = seats.some((s) => !s.bot && s.player.toLowerCase() === wallet.address.toLowerCase());
+      // Already at the table, or the game is under way: just open it (to play on, or to watch).
+      if (seated || table.phase !== Phase.Lobby) {
+        if (seated) rememberTable(id);
+        return onOpen(id);
+      }
+      await sendTx(wallet, "join", [id]);
+      rememberTable(id);
+      onOpen(id);
     } catch (e) {
       const msg = explain(e);
       // Already seated? Just go to the table.
@@ -107,7 +145,7 @@ export function Lobby({ wallet, onOpen }: { wallet: Wallet; onOpen: (id: bigint)
             void join();
           }}
         >
-          <label htmlFor="join-id">Join table number</label>
+          <label htmlFor="join-id">Join or open table number</label>
           <div className="join__row">
             <input
               id="join-id"
@@ -117,7 +155,7 @@ export function Lobby({ wallet, onOpen }: { wallet: Wallet; onOpen: (id: bigint)
               placeholder="12"
             />
             <button className="btn btn--ghost" disabled={!!busy} type="submit">
-              {busy === "join" ? "Joining…" : "Join"}
+              {busy === "join" ? "Opening…" : "Go"}
             </button>
           </div>
         </form>
