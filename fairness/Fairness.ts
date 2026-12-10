@@ -12,11 +12,15 @@ import { writeFileSync } from "fs";
 import { expect } from "chai";
 import { ethers, fhevm } from "hardhat";
 
-// χ² critical value, 5 degrees of freedom, α = 0.05
+// χ² critical values, 5 degrees of freedom.
+// α = 0.05 is the verdict we report. It is a statistical test: a perfectly fair die still lands above 11.07 in 1 run
+// out of 20, so the pass/fail gate uses α = 0.001 (1 in 1,000) to keep CI and `npm run judge` from flaking.
+// A biased die fails both by a wide margin once the sample is large (try TABLES=500).
 const CHI2_CRIT_5DF = 11.07;
+const CHI2_GATE_5DF = 20.515;
 
 describe("HushDice fairness", function () {
-  it("encrypted dice are uniform (chi-square, alpha 0.05)", async function () {
+  it("encrypted dice are uniform (chi-square goodness of fit)", async function () {
     this.timeout(1_800_000);
     if (!fhevm.isMock) this.skip();
     const tables = Number(process.env.TABLES ?? 50);
@@ -47,14 +51,17 @@ describe("HushDice fairness", function () {
       chiSquare: Number(chi2.toFixed(3)),
       criticalValue5df_alpha05: CHI2_CRIT_5DF,
       uniformAtAlpha05: chi2 < CHI2_CRIT_5DF,
+      gateCriticalValue5df_alpha001: CHI2_GATE_5DF,
       method: "floor(randEuint16 * 6 / 2^16); theoretical max bias per face = 1/65536",
       network: "hardhat FHEVM mock",
     };
     console.table(counts.map((c, i) => ({ face: i + 1, count: c, share: `${((100 * c) / n).toFixed(2)}%` })));
     console.log(
-      `χ² = ${report.chiSquare} (critical ${CHI2_CRIT_5DF}) → ${report.uniformAtAlpha05 ? "uniform" : "NOT uniform"}`,
+      `χ² = ${report.chiSquare} (critical ${CHI2_CRIT_5DF} at α = 0.05) → ${
+        report.uniformAtAlpha05 ? "uniform" : "outside α = 0.05 (happens 1 run in 20 with fair dice)"
+      }`,
     );
     writeFileSync("fairness-report.json", JSON.stringify(report, null, 2));
-    expect(report.uniformAtAlpha05).to.eq(true);
+    expect(chi2, `χ² ${report.chiSquare} exceeds the α = 0.001 gate ${CHI2_GATE_5DF}`).to.be.below(CHI2_GATE_5DF);
   });
 });
