@@ -10,7 +10,9 @@ https://forms.zama.org/zama-developer-program-mainnet-season-5-confidential-gami
 - [ ] Frontend opens and plays on a phone (MetaMask mobile browser)
 - [x] Keeper running under PM2 and `pm2 save` done
 - [x] Real Sepolia rounds with tx links in README (table #3: bot decision, liar call, KMS-verified count)
-- [ ] Play one game **to the end** (GameFinished) before recording, so "Watch a live table" lands on a finished game
+- [x] Play one game **to the end** (GameFinished) before recording, so "Watch a live table" lands on a finished game
+- [x] Forum post published (12 Dec 2026):
+      https://community.zama.org/t/hushdice-liars-dice-where-nobody-ever-sees-your-hand-season-5-confidential-gaming/4803
 - [ ] 5–10 real testers from the Zama Discord / forum have played (tables they created, not yours)
 - [ ] One human-vs-human table with a tester (shows multiplayer is real)
 - [x] Screenshots in `assets/screens/` replaced with Sepolia captures
