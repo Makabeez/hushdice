@@ -15,7 +15,13 @@ import "./tasks/HushDice";
 // Run 'npx hardhat vars setup' to see the list of variables that need to be set
 
 const MNEMONIC: string = vars.get("MNEMONIC", "test test test test test test test test test test test junk");
-const INFURA_API_KEY: string = vars.get("INFURA_API_KEY", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz");
+// Sepolia RPC: SEPOLIA_RPC_URL if set, else Infura if INFURA_API_KEY is set, else a free public endpoint.
+const SEPOLIA_RPC_URL: string = vars.get(
+  "SEPOLIA_RPC_URL",
+  vars.has("INFURA_API_KEY")
+    ? `https://sepolia.infura.io/v3/${vars.get("INFURA_API_KEY")}`
+    : "https://ethereum-sepolia-rpc.publicnode.com",
+);
 
 const config: HardhatUserConfig = {
   defaultNetwork: "hardhat",
@@ -57,7 +63,7 @@ const config: HardhatUserConfig = {
         count: 10,
       },
       chainId: 11155111,
-      url: `https://sepolia.infura.io/v3/${INFURA_API_KEY}`,
+      url: SEPOLIA_RPC_URL,
     },
   },
   paths: {

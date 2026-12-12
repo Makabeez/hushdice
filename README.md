@@ -245,7 +245,7 @@ npm run coverage
 
 ```bash
 npx hardhat vars set MNEMONIC          # throwaway deployer with Sepolia ETH
-npx hardhat vars set INFURA_API_KEY
+npx hardhat vars set SEPOLIA_RPC_URL   # optional; defaults to a free public Sepolia RPC
 npx hardhat vars set ETHERSCAN_API_KEY # optional, for verification
 npm run deploy:sepolia
 npx hardhat verify --network sepolia <address>
