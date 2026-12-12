@@ -51,6 +51,10 @@ Table #3, played against two blind bots. Every step is a Sepolia transaction:
 | "Liar!" on 6 × sixes: the contract counts every hand under encryption                  | [`0xee8bd1…0d1e`](https://sepolia.etherscan.io/tx/0xee8bd159c97abac8f551e6ec125711d68a0cced991c35ffe9f529a1a879d0d1e) |
 | Count = 5, KMS-verified. The bot overbid and loses a die. No die was ever made public  | [`0x4d67ff…bd04`](https://sepolia.etherscan.io/tx/0x4d67ff94e76a5aa4e73ed9e415a72797836f40518386091687f44b42b42abd04) |
 
+And a full game to the end: table #5, one human against a blind bot, six rounds, each one settled by a count taken under
+encryption. The human won with 4 dice to 0 and no hand was ever revealed:
+[`GameFinished` `0xbeef4f…38f4`](https://sepolia.etherscan.io/tx/0xbeef4f119303b70f00664398eac5f4469861fcffdc440edb79d6f19d385938f4).
+
 ## Why this game only works with FHE
 
 In Liar's Dice everybody bids on how many dice on the table show a face, while seeing only their own five. Someone calls
