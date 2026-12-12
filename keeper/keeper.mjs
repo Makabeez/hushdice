@@ -28,7 +28,9 @@ const ABI = [
 const REVEALING = 3n;
 const BOT_THINKING = 4n;
 
-const provider = new JsonRpcProvider(RPC_URL);
+// One request per HTTP call: some public RPCs drop JSON-RPC batches, which ethers reports as
+// "missing response for request". Static network skips a chain-id probe on every reconnect.
+const provider = new JsonRpcProvider(RPC_URL, 11155111, { staticNetwork: true, batchMaxCount: 1 });
 const wallet = new Wallet(KEEPER_PRIVATE_KEY, provider);
 const game = new Contract(HUSHDICE_ADDRESS, ABI, wallet);
 const fhe = await createInstance({ ...SepoliaConfig, network: RPC_URL });
