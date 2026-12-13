@@ -183,15 +183,41 @@ async function nonceAdvanced(address: string, before: number, timeoutMs: number)
  * ("could not coalesce error"). When that happens we trust the chain: if the account's
  * nonce advances, the move went through. Returns null in that case (no receipt in hand).
  */
+const GWEI = 1_000_000_000n;
+const TIP = GWEI / 100n; // 0.01 gwei: Sepolia blocks are far from full, so a tiny tip is included
+const MAX_FEE_FLOOR = GWEI / 20n; // 0.05 gwei
+
+/**
+ * Fees taken from the chain itself, suggested to the wallet. Some wallets quote a "market" Sepolia fee
+ * hundreds of times above what blocks actually need, then refuse a small testnet balance (and would
+ * overpay the tip on every move). Max fee leaves room for the base fee to triple before inclusion.
+ * If the read fails we suggest nothing and the wallet decides, as before.
+ */
+async function suggestedFees(): Promise<{ maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint }> {
+  try {
+    const block = await readProvider.getBlock("latest");
+    const base = block?.baseFeePerGas;
+    if (base == null) return {};
+    const maxFee = base * 3n + TIP;
+    return { maxPriorityFeePerGas: TIP, maxFeePerGas: maxFee > MAX_FEE_FLOOR ? maxFee : MAX_FEE_FLOOR };
+  } catch {
+    return {};
+  }
+}
+
 export async function sendTx(w: Wallet, method: string, args: unknown[]): Promise<TransactionReceipt | null> {
   const gas: bigint = await reader.getFunction(method).estimateGas(...args, { from: w.address });
-  const nonceBefore = await readProvider.getTransactionCount(w.address, "latest");
+  const [nonceBefore, fees] = await Promise.all([
+    readProvider.getTransactionCount(w.address, "latest"),
+    suggestedFees(),
+  ]);
   let hash: string;
   try {
     hash = await w.signer.sendUncheckedTransaction({
       to: ADDRESS,
       data: iface.encodeFunctionData(method, args),
       gasLimit: (gas * 12n) / 10n + 50_000n,
+      ...fees,
     });
   } catch (e) {
     if (isRejection(e)) throw e;
