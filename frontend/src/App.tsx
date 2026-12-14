@@ -114,6 +114,7 @@ export default function App() {
         <a href={`https://sepolia.etherscan.io/address/${ADDRESS}#code`} target="_blank" rel="noreferrer">
           Contract {short(ADDRESS)} on Sepolia
         </a>
+        <span className="foot__disclaimer">This project is not audited, endorsed or operated by Zama. Use at your own risk.</span>
       </footer>
     </div>
   );

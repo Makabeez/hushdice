@@ -1271,6 +1271,11 @@ a {
   color: var(--muted);
   font-size: 13px;
 }
+.foot__disclaimer {
+  flex-basis: 100%;
+  font-size: 12px;
+  opacity: 0.85;
+}
 
 /* ═════════════════════════════ RESPONSIVE */
 @media (max-width: 980px) {

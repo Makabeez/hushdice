@@ -22,6 +22,8 @@
 > cups for 500 years because the whole game is one hidden fact. On a transparent chain that fact is public, so the game
 > cannot exist. HushDice puts it back under the cup.
 
+> [!WARNING] This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
 ---
 
 ## Live
